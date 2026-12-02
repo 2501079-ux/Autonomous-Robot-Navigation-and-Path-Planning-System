@@ -1,0 +1,2 @@
+# Autonomous-Robot-Navigation-and-Path-Planning-System
+This project proposes a simulation of an autonomous robot navigating a grid-based environment, representing the environment as a grid, identify the robot's starting and destination positions, and use the A search algorithm* to calculate an optimal path. Users will also be able to modify obstacles and save the environment and navigation results.
