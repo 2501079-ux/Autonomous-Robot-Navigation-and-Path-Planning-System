@@ -1,2 +1,60 @@
-# Autonomous-Robot-Navigation-and-Path-Planning-System
-This project proposes a simulation of an autonomous robot navigating a grid-based environment, representing the environment as a grid, identify the robot's starting and destination positions, and use the A search algorithm* to calculate an optimal path. Users will also be able to modify obstacles and save the environment and navigation results.
+# Autonomous Robot Navigation and Path Planning
+
+A C++17 grid-navigation project that demonstrates five independently tested data
+structures and connects them to an interactive SFML application. Edit obstacles,
+choose start and goal cells, find a shortest route, and save the map for the next run.
+
+## Data structures
+
+| Structure | Type | Use |
+| --- | --- | --- |
+| `GridGraph` | Non-linear | Stores four-direction grid adjacency and performs breadth-first shortest-path search. |
+| `AvlTree` | Non-linear | Indexes blocked grid cells for balanced obstacle lookups. |
+| `BinarySearchTree` | Non-linear | Stores distinct route lengths and supports ordered route statistics. |
+| `IntHashTable` | Non-linear | Tracks visited nodes and predecessors during graph search. |
+| `Queue` | Linear | Drives the graph's breadth-first traversal. |
+
+Each structure has its own public header, implementation, and standalone test.
+The tests do not depend on SFML.
+
+## Build and run
+
+Install a C++17 compiler, CMake 3.16+, and SFML 2.5 or newer. For MSYS2 UCRT64:
+
+```powershell
+pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-sfml
+cmake -S . -B build -G "MinGW Makefiles"
+cmake --build build
+ctest --test-dir build --output-on-failure
+.\build\robot_navigation.exe
+```
+
+Run the application from the repository root so it reads and writes
+`data/map.txt`. If SFML is not installed, CMake still builds the standalone
+structure tests and reports that the GUI target was skipped.
+
+## Controls
+
+- **Left-click:** add or remove a wall.
+- **Right-click:** move the start cell.
+- **Shift + right-click:** move the goal cell.
+- **Space:** find and display a shortest route.
+- **S / L:** save / load `data/map.txt`.
+- **C:** clear walls; **Escape:** close.
+
+Maps use a versioned text format. Invalid dimensions, cell IDs, duplicate walls,
+and malformed files are rejected with an error message; loading a rejected map
+does not replace the current map. Grid dimensions are limited to 80 by 80.
+
+## Input and output
+
+The GUI is the primary input interface. The persistent file begins with
+`AUTONAV 1`, followed by width, height, start ID, goal ID, obstacle count, and
+one linear cell ID per obstacle. A found route is highlighted in blue; the app
+reports its number of steps in the window title.
+
+## Future improvements
+
+- Add weighted terrain and A* route planning.
+- Show route history and map dimensions as in-window text.
+- Support configurable map sizes and additional persistence formats.
