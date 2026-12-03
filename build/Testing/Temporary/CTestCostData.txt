@@ -1,7 +1,7 @@
-test_queue 1 2.1823
-test_hash_table 1 0.750106
-test_binary_search_tree 1 0.408496
-test_avl_tree 1 0.285145
-test_grid_graph 1 0.307054
-test_navigation_model 1 0.420581
+test_queue 2 0.0903787
+test_hash_table 2 0.0883702
+test_binary_search_tree 2 0.0824878
+test_avl_tree 2 0.0878884
+test_grid_graph 2 0.0817448
+test_navigation_model 2 0.139803
 ---
