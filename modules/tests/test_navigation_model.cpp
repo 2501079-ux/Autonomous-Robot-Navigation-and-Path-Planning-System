@@ -1,13 +1,12 @@
 #include "NavigationModel.hpp"
 #include "test_support.hpp"
 
-#include <filesystem>
+#include <cstdio>
 #include <fstream>
 #include <stdexcept>
 
 int main() {
-    const auto file =
-        std::filesystem::temp_directory_path() / "autonav-model-test.map";
+    const char* file = "autonav-model-test.map";
     NavigationModel model(5, 4);
     model.setBlocked(1, true);
     model.setStart(5);
@@ -15,10 +14,10 @@ int main() {
     require(model.findPath(), "model should find a route");
     require(model.routeLengths().size() == 1,
             "model should record a route length");
-    model.save(file.string());
+    model.save(file);
 
     NavigationModel loaded;
-    loaded.load(file.string());
+    loaded.load(file);
     require(loaded.width() == 5 && loaded.height() == 4,
             "load should restore dimensions");
     require(loaded.start() == 5 && loaded.goal() == 19,
@@ -33,12 +32,12 @@ int main() {
     const int priorWidth = loaded.width();
     bool threw = false;
     try {
-        loaded.load(file.string());
+        loaded.load(file);
     } catch (const std::runtime_error&) {
         threw = true;
     }
     require(threw, "invalid map should be rejected");
     require(loaded.width() == priorWidth,
             "failed load should not replace the current map");
-    std::filesystem::remove(file);
+    std::remove(file);
 }

@@ -1,12 +1,14 @@
 #pragma once
 
 #include <cstddef>
-#include <utility>
-#include <vector>
 
 class IntHashTable {
 public:
     explicit IntHashTable(std::size_t bucketCount = 16);
+    ~IntHashTable();
+
+    IntHashTable(const IntHashTable&) = delete;
+    IntHashTable& operator=(const IntHashTable&) = delete;
 
     void insert(int key, int value);
     bool contains(int key) const noexcept;
@@ -16,8 +18,14 @@ public:
     void clear() noexcept;
 
 private:
-    using Entry = std::pair<int, int>;
-    std::vector<std::vector<Entry>> buckets_;
+    struct Entry {
+        int key;
+        int value;
+        Entry* next;
+    };
+
+    Entry** buckets_;
+    std::size_t bucketCount_;
     std::size_t size_ = 0;
 
     std::size_t bucketIndex(int key) const noexcept;

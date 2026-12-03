@@ -3,33 +3,40 @@
 #include <stdexcept>
 
 IntHashTable::IntHashTable(std::size_t bucketCount)
-    : buckets_(bucketCount == 0 ? 1 : bucketCount) {}
+    : buckets_(new Entry*[bucketCount == 0 ? 1 : bucketCount]()),
+      bucketCount_(bucketCount == 0 ? 1 : bucketCount) {}
+
+IntHashTable::~IntHashTable() {
+    clear();
+    delete[] buckets_;
+}
 
 std::size_t IntHashTable::bucketIndex(int key) const noexcept {
     const auto unsignedKey = static_cast<unsigned int>(key);
-    return static_cast<std::size_t>(unsignedKey) % buckets_.size();
+    return static_cast<std::size_t>(unsignedKey) % bucketCount_;
 }
 
 void IntHashTable::insert(int key, int value) {
-    auto& bucket = buckets_[bucketIndex(key)];
-    for (auto& entry : bucket) {
-        if (entry.first == key) {
-            entry.second = value;
+    for (Entry* entry = buckets_[bucketIndex(key)]; entry != nullptr;
+         entry = entry->next) {
+        if (entry->key == key) {
+            entry->value = value;
             return;
         }
     }
 
-    if ((size_ + 1) * 4 > buckets_.size() * 3) {
-        rehash(buckets_.size() * 2);
+    if ((size_ + 1) * 4 > bucketCount_ * 3) {
+        rehash(bucketCount_ * 2);
     }
-    buckets_[bucketIndex(key)].emplace_back(key, value);
+    const std::size_t index = bucketIndex(key);
+    buckets_[index] = new Entry{key, value, buckets_[index]};
     ++size_;
 }
 
 bool IntHashTable::contains(int key) const noexcept {
-    const auto& bucket = buckets_[bucketIndex(key)];
-    for (const auto& entry : bucket) {
-        if (entry.first == key) {
+    for (Entry* entry = buckets_[bucketIndex(key)]; entry != nullptr;
+         entry = entry->next) {
+        if (entry->key == key) {
             return true;
         }
     }
@@ -37,23 +44,26 @@ bool IntHashTable::contains(int key) const noexcept {
 }
 
 int IntHashTable::at(int key) const {
-    const auto& bucket = buckets_[bucketIndex(key)];
-    for (const auto& entry : bucket) {
-        if (entry.first == key) {
-            return entry.second;
+    for (Entry* entry = buckets_[bucketIndex(key)]; entry != nullptr;
+         entry = entry->next) {
+        if (entry->key == key) {
+            return entry->value;
         }
     }
     throw std::out_of_range("hash table key does not exist");
 }
 
 bool IntHashTable::erase(int key) noexcept {
-    auto& bucket = buckets_[bucketIndex(key)];
-    for (auto item = bucket.begin(); item != bucket.end(); ++item) {
-        if (item->first == key) {
-            bucket.erase(item);
+    Entry** item = &buckets_[bucketIndex(key)];
+    while (*item != nullptr) {
+        if ((*item)->key == key) {
+            Entry* removed = *item;
+            *item = removed->next;
+            delete removed;
             --size_;
             return true;
         }
+        item = &(*item)->next;
     }
     return false;
 }
@@ -63,20 +73,33 @@ std::size_t IntHashTable::size() const noexcept {
 }
 
 void IntHashTable::clear() noexcept {
-    for (auto& bucket : buckets_) {
-        bucket.clear();
+    for (std::size_t index = 0; index < bucketCount_; ++index) {
+        Entry* entry = buckets_[index];
+        while (entry != nullptr) {
+            Entry* next = entry->next;
+            delete entry;
+            entry = next;
+        }
+        buckets_[index] = nullptr;
     }
     size_ = 0;
 }
 
 void IntHashTable::rehash(std::size_t bucketCount) {
-    std::vector<std::vector<Entry>> replacement(bucketCount);
-    for (const auto& bucket : buckets_) {
-        for (const auto& entry : bucket) {
-            const auto unsignedKey = static_cast<unsigned int>(entry.first);
-            const auto index = static_cast<std::size_t>(unsignedKey) % bucketCount;
-            replacement[index].push_back(entry);
+    Entry** replacement = new Entry*[bucketCount]();
+    for (std::size_t index = 0; index < bucketCount_; ++index) {
+        Entry* entry = buckets_[index];
+        while (entry != nullptr) {
+            Entry* next = entry->next;
+            const auto unsignedKey = static_cast<unsigned int>(entry->key);
+            const std::size_t newIndex =
+                static_cast<std::size_t>(unsignedKey) % bucketCount;
+            entry->next = replacement[newIndex];
+            replacement[newIndex] = entry;
+            entry = next;
         }
     }
-    buckets_.swap(replacement);
+    delete[] buckets_;
+    buckets_ = replacement;
+    bucketCount_ = bucketCount;
 }

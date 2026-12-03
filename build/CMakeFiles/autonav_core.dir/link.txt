@@ -1,0 +1,2 @@
+C:\msys64\ucrt64\bin\ar.exe qc libautonav_core.a CMakeFiles/autonav_core.dir/modules/src/AvlTree.cpp.obj CMakeFiles/autonav_core.dir/modules/src/BinarySearchTree.cpp.obj CMakeFiles/autonav_core.dir/modules/src/GridGraph.cpp.obj CMakeFiles/autonav_core.dir/modules/src/IntHashTable.cpp.obj CMakeFiles/autonav_core.dir/modules/src/Queue.cpp.obj CMakeFiles/autonav_core.dir/src/NavigationModel.cpp.obj
+C:\msys64\ucrt64\bin\ranlib.exe libautonav_core.a

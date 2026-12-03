@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstddef>
-#include <vector>
 
 class BinarySearchTree {
 public:
@@ -15,7 +14,7 @@ public:
     bool contains(int value) const noexcept;
     int minimum() const;
     int maximum() const;
-    std::vector<int> inOrder() const;
+    std::size_t inOrder(int* output, std::size_t capacity) const;
     std::size_t size() const noexcept;
     void clear() noexcept;
 
@@ -33,5 +32,5 @@ private:
     static void destroy(Node* node) noexcept;
     static bool insert(Node*& node, int value);
     static bool contains(const Node* node, int value) noexcept;
-    static void collectInOrder(const Node* node, std::vector<int>& result);
+    static void collectInOrder(const Node* node, int* output, std::size_t& index);
 };

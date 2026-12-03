@@ -5,12 +5,12 @@
 #include "navigation/GridGraph.hpp"
 
 #include <string>
-#include <vector>
 
 class NavigationModel {
 public:
     static constexpr int DefaultWidth = 25;
     static constexpr int DefaultHeight = 18;
+    static constexpr int MaxCells = 80 * 80;
 
     NavigationModel(int width = DefaultWidth, int height = DefaultHeight);
 
@@ -20,7 +20,8 @@ public:
     int goal() const noexcept;
     int cellCount() const noexcept;
     bool isBlocked(int cell) const;
-    const std::vector<int>& path() const noexcept;
+    const int* path() const noexcept;
+    int pathLength() const noexcept;
     const BinarySearchTree& routeLengths() const noexcept;
 
     void setStart(int cell);
@@ -40,7 +41,9 @@ private:
     GridGraph graph_;
     AvlTree obstacles_;
     BinarySearchTree routeLengths_;
-    std::vector<int> path_;
+    int path_[MaxCells]{};
+    int pathLength_ = 0;
 
+    static bool isObstacle(int cell, const void* context);
     void validateCell(int cell) const;
 };

@@ -62,20 +62,23 @@ int BinarySearchTree::maximum() const {
     return node->value;
 }
 
-std::vector<int> BinarySearchTree::inOrder() const {
-    std::vector<int> result;
-    result.reserve(size_);
-    collectInOrder(root_, result);
-    return result;
+std::size_t BinarySearchTree::inOrder(int* output, std::size_t capacity) const {
+    if (capacity < size_ || (size_ > 0 && output == nullptr)) {
+        throw std::invalid_argument("in-order output buffer is too small");
+    }
+    std::size_t index = 0;
+    collectInOrder(root_, output, index);
+    return index;
 }
 
-void BinarySearchTree::collectInOrder(const Node* node, std::vector<int>& result) {
+void BinarySearchTree::collectInOrder(const Node* node, int* output,
+                                      std::size_t& index) {
     if (node == nullptr) {
         return;
     }
-    collectInOrder(node->left, result);
-    result.push_back(node->value);
-    collectInOrder(node->right, result);
+    collectInOrder(node->left, output, index);
+    output[index++] = node->value;
+    collectInOrder(node->right, output, index);
 }
 
 std::size_t BinarySearchTree::size() const noexcept {

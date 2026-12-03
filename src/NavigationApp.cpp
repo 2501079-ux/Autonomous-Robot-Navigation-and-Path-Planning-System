@@ -1,17 +1,12 @@
 #include "NavigationApp.hpp"
 
-#include <algorithm>
-#include <sstream>
-#include <utility>
-#include <vector>
-
 NavigationApp::NavigationApp(NavigationModel& model, std::string initialStatus)
     : model_(model),
       cellSize_(cellSizeFor(model)),
       window_(sf::VideoMode(static_cast<unsigned int>(model.width() * cellSize_),
                             static_cast<unsigned int>(model.height() * cellSize_)),
               "Autonomous Robot Navigation"),
-      status_(std::move(initialStatus)) {
+      status_(initialStatus) {
     window_.setFramerateLimit(60);
     refreshTitle();
 }
@@ -69,9 +64,8 @@ void NavigationApp::handleEvent(const sf::Event& event) {
         switch (event.key.code) {
         case sf::Keyboard::Space:
             if (model_.findPath()) {
-                std::ostringstream message;
-                message << "Path found: " << model_.path().size() - 1 << " steps";
-                status_ = message.str();
+                status_ = "Path found: " +
+                          std::to_string(model_.pathLength() - 1) + " steps";
             } else {
                 status_ = "No path exists";
             }
@@ -103,9 +97,9 @@ void NavigationApp::handleEvent(const sf::Event& event) {
 
 void NavigationApp::draw() {
     window_.clear(sf::Color(24, 28, 36));
-    std::vector<bool> pathCells(static_cast<std::size_t>(model_.cellCount()), false);
-    for (const int cell : model_.path()) {
-        pathCells[static_cast<std::size_t>(cell)] = true;
+    bool pathCells[NavigationModel::MaxCells] = {};
+    for (int index = 0; index < model_.pathLength(); ++index) {
+        pathCells[model_.path()[index]] = true;
     }
 
     sf::RectangleShape tile(sf::Vector2f(static_cast<float>(cellSize_ - 1),
@@ -121,7 +115,7 @@ void NavigationApp::draw() {
             tile.setFillColor(sf::Color(220, 75, 75));
         } else if (model_.isBlocked(cell)) {
             tile.setFillColor(sf::Color(35, 38, 45));
-        } else if (pathCells[static_cast<std::size_t>(cell)]) {
+        } else if (pathCells[cell]) {
             tile.setFillColor(sf::Color(70, 145, 230));
         } else {
             tile.setFillColor(sf::Color(215, 222, 230));
@@ -158,7 +152,14 @@ int NavigationApp::cellAt(int pixelX, int pixelY) const noexcept {
 }
 
 int NavigationApp::cellSizeFor(const NavigationModel& model) noexcept {
-    return std::max(1, std::min(CellPixels,
-                                std::min(1200 / model.width(),
-                                         900 / model.height())));
+    int size = CellPixels;
+    const int widthLimit = 1200 / model.width();
+    const int heightLimit = 900 / model.height();
+    if (widthLimit < size) {
+        size = widthLimit;
+    }
+    if (heightLimit < size) {
+        size = heightLimit;
+    }
+    return size < 1 ? 1 : size;
 }

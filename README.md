@@ -8,14 +8,18 @@ choose start and goal cells, find a shortest route, and save the map for the nex
 
 | Structure | Type | Use |
 | --- | --- | --- |
-| `GridGraph` | Non-linear | Stores four-direction grid adjacency and performs breadth-first shortest-path search. |
+| `GridGraph` | Non-linear | Derives four-direction neighbors from grid coordinates and performs breadth-first shortest-path search. |
 | `AvlTree` | Non-linear | Indexes blocked grid cells for balanced obstacle lookups. |
-| `BinarySearchTree` | Non-linear | Stores distinct route lengths and supports ordered route statistics. |
-| `IntHashTable` | Non-linear | Tracks visited nodes and predecessors during graph search. |
+| `BinarySearchTree` | Non-linear | Stores distinct route lengths and supports ordered traversal into a caller-provided array. |
+| `IntHashTable` | Non-linear | Uses a manually allocated bucket array with linked chains to track visited nodes and predecessors. |
 | `Queue` | Linear | Drives the graph's breadth-first traversal. |
 
 Each structure has its own public header, implementation, and standalone test.
 The tests do not depend on SFML.
+
+The structures and algorithms use project-owned nodes and arrays rather than
+STL containers or algorithms. `std::string` and file streams are used for text
+and map persistence.
 
 ## Build and run
 

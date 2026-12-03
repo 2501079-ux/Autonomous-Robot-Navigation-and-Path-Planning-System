@@ -1,18 +1,17 @@
 #include "NavigationModel.hpp"
 
-#include <filesystem>
+#include "ds/IntHashTable.hpp"
+
 #include <fstream>
-#include <set>
 #include <stdexcept>
-#include <utility>
 
 NavigationModel::NavigationModel(int width, int height)
     : width_(width),
       height_(height),
       start_(0),
-    goal_(width > 0 && width <= 80 && height > 0 && height <= 80
-              ? width * height - 1
-              : -1),
+      goal_(width > 0 && width <= 80 && height > 0 && height <= 80
+                ? width * height - 1
+                : -1),
       graph_(width, height) {}
 
 int NavigationModel::width() const noexcept {
@@ -40,8 +39,12 @@ bool NavigationModel::isBlocked(int cell) const {
     return obstacles_.contains(cell);
 }
 
-const std::vector<int>& NavigationModel::path() const noexcept {
+const int* NavigationModel::path() const noexcept {
     return path_;
+}
+
+int NavigationModel::pathLength() const noexcept {
+    return pathLength_;
 }
 
 const BinarySearchTree& NavigationModel::routeLengths() const noexcept {
@@ -52,14 +55,14 @@ void NavigationModel::setStart(int cell) {
     validateCell(cell);
     start_ = cell;
     obstacles_.erase(cell);
-    path_.clear();
+    pathLength_ = 0;
 }
 
 void NavigationModel::setGoal(int cell) {
     validateCell(cell);
     goal_ = cell;
     obstacles_.erase(cell);
-    path_.clear();
+    pathLength_ = 0;
 }
 
 void NavigationModel::setBlocked(int cell, bool blocked) {
@@ -72,31 +75,25 @@ void NavigationModel::setBlocked(int cell, bool blocked) {
     } else {
         obstacles_.erase(cell);
     }
-    path_.clear();
+    pathLength_ = 0;
 }
 
 void NavigationModel::clearObstacles() noexcept {
     obstacles_.clear();
-    path_.clear();
+    pathLength_ = 0;
 }
 
 bool NavigationModel::findPath() {
-    path_ = graph_.findPath(start_, goal_,
-                            [this](int cell) { return obstacles_.contains(cell); });
-    if (path_.empty()) {
+    if (!graph_.findPath(start_, goal_, &NavigationModel::isObstacle, &obstacles_,
+                         path_, MaxCells, pathLength_)) {
         return false;
     }
-    routeLengths_.insert(static_cast<int>(path_.size()) - 1);
+    routeLengths_.insert(pathLength_ - 1);
     return true;
 }
 
 void NavigationModel::save(const std::string& filePath) const {
-    const std::filesystem::path destination(filePath);
-    if (destination.has_parent_path()) {
-        std::filesystem::create_directories(destination.parent_path());
-    }
-
-    std::ofstream output(destination);
+    std::ofstream output(filePath.c_str());
     if (!output) {
         throw std::runtime_error("could not open map file for writing: " + filePath);
     }
@@ -117,7 +114,7 @@ void NavigationModel::save(const std::string& filePath) const {
 }
 
 void NavigationModel::load(const std::string& filePath) {
-    std::ifstream input(filePath);
+    std::ifstream input(filePath.c_str());
     if (!input) {
         throw std::runtime_error("could not open map file for reading: " + filePath);
     }
@@ -142,13 +139,17 @@ void NavigationModel::load(const std::string& filePath) {
         throw std::runtime_error("map file contains out-of-range values");
     }
 
-    std::set<int> obstacles;
+    IntHashTable seenObstacles;
+    int loadedObstacles[MaxCells];
+    std::size_t loadedObstacleCount = 0;
     for (std::size_t index = 0; index < obstacleCount; ++index) {
         int cell = -1;
         if (!(input >> cell) || cell < 0 || cell >= cells ||
-            cell == start || cell == goal || !obstacles.insert(cell).second) {
+            cell == start || cell == goal || seenObstacles.contains(cell)) {
             throw std::runtime_error("map file contains an invalid obstacle");
         }
+        seenObstacles.insert(cell, 1);
+        loadedObstacles[loadedObstacleCount++] = cell;
     }
     std::string extra;
     if (input >> extra) {
@@ -163,13 +164,18 @@ void NavigationModel::load(const std::string& filePath) {
     height_ = height;
     start_ = start;
     goal_ = goal;
-    graph_ = std::move(replacementGraph);
+    graph_ = replacementGraph;
     obstacles_.clear();
-    for (const int cell : obstacles) {
-        obstacles_.insert(cell);
+    for (std::size_t index = 0; index < loadedObstacleCount; ++index) {
+        obstacles_.insert(loadedObstacles[index]);
     }
     routeLengths_.clear();
-    path_.clear();
+    pathLength_ = 0;
+}
+
+bool NavigationModel::isObstacle(int cell, const void* context) {
+    const AvlTree* obstacles = static_cast<const AvlTree*>(context);
+    return obstacles->contains(cell);
 }
 
 void NavigationModel::validateCell(int cell) const {

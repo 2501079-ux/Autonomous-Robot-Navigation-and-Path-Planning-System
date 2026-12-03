@@ -2,7 +2,6 @@
 #include "test_support.hpp"
 
 #include <stdexcept>
-#include <vector>
 
 int main() {
     BinarySearchTree tree;
@@ -15,7 +14,10 @@ int main() {
     require(!tree.contains(4), "tree should not find missing values");
     require(tree.minimum() == 3, "minimum should be the leftmost value");
     require(tree.maximum() == 12, "maximum should be the rightmost value");
-    require(tree.inOrder() == std::vector<int>{3, 8, 12},
+    int ordered[3] = {};
+    require(tree.inOrder(ordered, 3) == 3,
+            "in-order traversal should return each value");
+    require(ordered[0] == 3 && ordered[1] == 8 && ordered[2] == 12,
             "in-order traversal should be sorted");
     tree.clear();
     bool threw = false;

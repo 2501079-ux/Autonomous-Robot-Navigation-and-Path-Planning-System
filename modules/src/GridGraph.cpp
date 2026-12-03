@@ -10,26 +10,6 @@ GridGraph::GridGraph(int width, int height)
     if (width <= 0 || height <= 0 || width > 80 || height > 80) {
         throw std::invalid_argument("grid dimensions must be between 1 and 80");
     }
-
-    adjacency_.resize(static_cast<std::size_t>(width_) *
-                      static_cast<std::size_t>(height_));
-    for (int y = 0; y < height_; ++y) {
-        for (int x = 0; x < width_; ++x) {
-            const int node = y * width_ + x;
-            if (x > 0) {
-                adjacency_[node].push_back(node - 1);
-            }
-            if (x + 1 < width_) {
-                adjacency_[node].push_back(node + 1);
-            }
-            if (y > 0) {
-                adjacency_[node].push_back(node - width_);
-            }
-            if (y + 1 < height_) {
-                adjacency_[node].push_back(node + width_);
-            }
-        }
-    }
 }
 
 int GridGraph::width() const noexcept {
@@ -41,22 +21,27 @@ int GridGraph::height() const noexcept {
 }
 
 int GridGraph::nodeCount() const noexcept {
-    return static_cast<int>(adjacency_.size());
+    return width_ * height_;
 }
 
 bool GridGraph::containsNode(int node) const noexcept {
     return node >= 0 && node < nodeCount();
 }
 
-std::vector<int> GridGraph::findPath(
-    int start,
-    int goal,
-    const std::function<bool(int)>& isBlocked) const {
+bool GridGraph::findPath(int start, int goal,
+                         bool (*isBlocked)(int, const void*),
+                         const void* context, int* outputPath,
+                         int pathCapacity, int& outputLength) const {
+    outputLength = 0;
     if (!containsNode(start) || !containsNode(goal)) {
         throw std::out_of_range("start or goal is outside the graph");
     }
-    if (isBlocked(start) || isBlocked(goal)) {
-        return {};
+    if (isBlocked == nullptr || outputPath == nullptr ||
+        pathCapacity < nodeCount()) {
+        throw std::invalid_argument("path search requires a predicate and a full-size output buffer");
+    }
+    if (isBlocked(start, context) || isBlocked(goal, context)) {
+        return false;
     }
 
     Queue frontier;
@@ -69,8 +54,26 @@ std::vector<int> GridGraph::findPath(
         if (current == goal) {
             break;
         }
-        for (const int neighbor : adjacency_[current]) {
-            if (!predecessor.contains(neighbor) && !isBlocked(neighbor)) {
+        const int x = current % width_;
+        const int y = current / width_;
+        int neighbors[4];
+        int neighborCount = 0;
+        if (x > 0) {
+            neighbors[neighborCount++] = current - 1;
+        }
+        if (x + 1 < width_) {
+            neighbors[neighborCount++] = current + 1;
+        }
+        if (y > 0) {
+            neighbors[neighborCount++] = current - width_;
+        }
+        if (y + 1 < height_) {
+            neighbors[neighborCount++] = current + width_;
+        }
+        for (int index = 0; index < neighborCount; ++index) {
+            const int neighbor = neighbors[index];
+            if (!predecessor.contains(neighbor) &&
+                !isBlocked(neighbor, context)) {
                 predecessor.insert(neighbor, current);
                 frontier.enqueue(neighbor);
             }
@@ -78,15 +81,19 @@ std::vector<int> GridGraph::findPath(
     }
 
     if (!predecessor.contains(goal)) {
-        return {};
+        return false;
     }
 
-    std::vector<int> path;
-    for (int node = goal;; node = predecessor.at(node)) {
-        path.push_back(node);
-        if (node == start) {
-            break;
-        }
+    int node = goal;
+    while (node != start) {
+        outputPath[outputLength++] = node;
+        node = predecessor.at(node);
     }
-    return {path.rbegin(), path.rend()};
+    outputPath[outputLength++] = start;
+    for (int left = 0, right = outputLength - 1; left < right; ++left, --right) {
+        const int temporary = outputPath[left];
+        outputPath[left] = outputPath[right];
+        outputPath[right] = temporary;
+    }
+    return true;
 }

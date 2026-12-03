@@ -1,8 +1,5 @@
 #pragma once
 
-#include <functional>
-#include <vector>
-
 class GridGraph {
 public:
     GridGraph(int width, int height);
@@ -12,13 +9,11 @@ public:
     int nodeCount() const noexcept;
     bool containsNode(int node) const noexcept;
 
-    std::vector<int> findPath(
-        int start,
-        int goal,
-        const std::function<bool(int)>& isBlocked) const;
+    bool findPath(int start, int goal,
+                  bool (*isBlocked)(int, const void*), const void* context,
+                  int* outputPath, int pathCapacity, int& outputLength) const;
 
 private:
     int width_;
     int height_;
-    std::vector<std::vector<int>> adjacency_;
 };
