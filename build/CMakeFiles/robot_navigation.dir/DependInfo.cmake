@@ -8,8 +8,8 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "D:/DS PROJECT/Autonomous-Robot-Navigation-and-Path-Planning-System/src/NavigationApp.cpp" "CMakeFiles/robot_navigation.dir/src/NavigationApp.cpp.obj" "gcc" "CMakeFiles/robot_navigation.dir/src/NavigationApp.cpp.obj.d"
-  "D:/DS PROJECT/Autonomous-Robot-Navigation-and-Path-Planning-System/src/main.cpp" "CMakeFiles/robot_navigation.dir/src/main.cpp.obj" "gcc" "CMakeFiles/robot_navigation.dir/src/main.cpp.obj.d"
+  "C:/Memoona/memoona uni files/data structures/projects/Autonomous-Robot-Navigation-and-Path-Planning-System/src/NavigationApp.cpp" "CMakeFiles/robot_navigation.dir/src/NavigationApp.cpp.obj" "gcc" "CMakeFiles/robot_navigation.dir/src/NavigationApp.cpp.obj.d"
+  "C:/Memoona/memoona uni files/data structures/projects/Autonomous-Robot-Navigation-and-Path-Planning-System/src/main.cpp" "CMakeFiles/robot_navigation.dir/src/main.cpp.obj" "gcc" "CMakeFiles/robot_navigation.dir/src/main.cpp.obj.d"
   )
 
 # Targets to which this target links which contain Fortran sources.

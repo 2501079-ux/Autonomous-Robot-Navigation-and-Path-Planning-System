@@ -10,7 +10,7 @@ choose start and goal cells, find a shortest route, and save the map for the nex
 | --- | --- | --- |
 | `GridGraph` | Non-linear | Derives four-direction neighbors from grid coordinates and performs breadth-first shortest-path search. |
 | `AvlTree` | Non-linear | Indexes blocked grid cells for balanced obstacle lookups. |
-| `BinarySearchTree` | Non-linear | Stores distinct route lengths and supports ordered traversal into a caller-provided array. |
+| `BinarySearchTree` | Non-linear | Stores distinct route lengths; the sidebar shows their count and minimum/maximum. |
 | `IntHashTable` | Non-linear | Uses a manually allocated bucket array with linked chains to track visited nodes and predecessors. |
 | `Queue` | Linear | Drives the graph's breadth-first traversal. |
 
@@ -23,7 +23,7 @@ and map persistence.
 
 ## Build and run
 
-Install a C++17 compiler, CMake 3.16+, and SFML 2.5 or newer. For MSYS2 UCRT64:
+Install a C++17 compiler, CMake 3.16+, and SFML 3.1 or newer. For MSYS2 UCRT64:
 
 ```powershell
 pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-sfml
@@ -34,7 +34,9 @@ ctest --test-dir build --output-on-failure
 ```
 
 Run the application from the repository root so it reads and writes
-`data/map.txt`. If SFML is not installed, CMake still builds the standalone
+`data/map.txt`; the repository includes a default empty map at that path. The
+sidebar uses Arial or Segoe UI, and grid markers use Segoe UI Emoji, from
+`C:\Windows\Fonts`. If SFML is not installed, CMake still builds the standalone
 structure tests and reports that the GUI target was skipped.
 
 ## Controls
@@ -54,11 +56,14 @@ does not replace the current map. Grid dimensions are limited to 80 by 80.
 
 The GUI is the primary input interface. The persistent file begins with
 `AUTONAV 1`, followed by width, height, start ID, goal ID, obstacle count, and
-one linear cell ID per obstacle. A found route is highlighted in blue; the app
-reports its number of steps in the window title.
+one linear cell ID per obstacle. A found route is highlighted in blue; the
+window title reports its step count. The sidebar lists the controls and shows
+the number, shortest, and longest of the distinct route lengths found since
+the last map load. A robot marks the start, boxes mark obstacles, and a person
+marks the goal.
 
 ## Future improvements
 
 - Add weighted terrain and A* route planning.
-- Show route history and map dimensions as in-window text.
+- Show full route history and map dimensions as in-window text.
 - Support configurable map sizes and additional persistence formats.
