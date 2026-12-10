@@ -1,10 +1,12 @@
 #include "NavigationApp.hpp"
 
+#include <optional>
+
 NavigationApp::NavigationApp(NavigationModel& model, std::string initialStatus)
     : model_(model),
       cellSize_(cellSizeFor(model)),
-      window_(sf::VideoMode(static_cast<unsigned int>(model.width() * cellSize_),
-                            static_cast<unsigned int>(model.height() * cellSize_)),
+      window_(sf::VideoMode({static_cast<unsigned int>(model.width() * cellSize_),
+                             static_cast<unsigned int>(model.height() * cellSize_)}),
               "Autonomous Robot Navigation"),
       status_(initialStatus) {
     window_.setFramerateLimit(60);
@@ -13,12 +15,11 @@ NavigationApp::NavigationApp(NavigationModel& model, std::string initialStatus)
 
 int NavigationApp::run() {
     while (window_.isOpen()) {
-        sf::Event event{};
-        while (window_.pollEvent(event)) {
-            if (event.type == sf::Event::Closed) {
+        while (const std::optional<sf::Event> event = window_.pollEvent()) {
+            if (event->is<sf::Event::Closed>()) {
                 window_.close();
             } else {
-                handleEvent(event);
+                handleEvent(*event);
             }
         }
         if (window_.isOpen()) {
@@ -29,20 +30,20 @@ int NavigationApp::run() {
 }
 
 void NavigationApp::handleEvent(const sf::Event& event) {
-    if (event.type == sf::Event::MouseButtonPressed) {
-        const int cell = cellAt(event.mouseButton.x, event.mouseButton.y);
+    if (const auto* mouse = event.getIf<sf::Event::MouseButtonPressed>()) {
+        const int cell = cellAt(mouse->position.x, mouse->position.y);
         if (cell < 0) {
             return;
         }
         try {
-            if (event.mouseButton.button == sf::Mouse::Left) {
+            if (mouse->button == sf::Mouse::Button::Left) {
                 if (cell != model_.start() && cell != model_.goal()) {
                     model_.setBlocked(cell, !model_.isBlocked(cell));
                     status_ = model_.isBlocked(cell) ? "Obstacle added" : "Obstacle removed";
                 }
-            } else if (event.mouseButton.button == sf::Mouse::Right) {
-                if (sf::Keyboard::isKeyPressed(sf::Keyboard::LShift) ||
-                    sf::Keyboard::isKeyPressed(sf::Keyboard::RShift)) {
+            } else if (mouse->button == sf::Mouse::Button::Right) {
+                if (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift) ||
+                    sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RShift)) {
                     model_.setGoal(cell);
                     status_ = "Goal moved";
                 } else {
@@ -57,12 +58,13 @@ void NavigationApp::handleEvent(const sf::Event& event) {
         return;
     }
 
-    if (event.type != sf::Event::KeyPressed) {
+    const auto* key = event.getIf<sf::Event::KeyPressed>();
+    if (key == nullptr) {
         return;
     }
     try {
-        switch (event.key.code) {
-        case sf::Keyboard::Space:
+        switch (key->code) {
+        case sf::Keyboard::Key::Space:
             if (model_.findPath()) {
                 status_ = "Path found: " +
                           std::to_string(model_.pathLength() - 1) + " steps";
@@ -70,20 +72,20 @@ void NavigationApp::handleEvent(const sf::Event& event) {
                 status_ = "No path exists";
             }
             break;
-        case sf::Keyboard::S:
+        case sf::Keyboard::Key::S:
             model_.save("data/map.txt");
             status_ = "Map saved to data/map.txt";
             break;
-        case sf::Keyboard::L:
+        case sf::Keyboard::Key::L:
             model_.load("data/map.txt");
             recreateWindow();
             status_ = "Map loaded from data/map.txt";
             break;
-        case sf::Keyboard::C:
+        case sf::Keyboard::Key::C:
             model_.clearObstacles();
             status_ = "Obstacles cleared";
             break;
-        case sf::Keyboard::Escape:
+        case sf::Keyboard::Key::Escape:
             window_.close();
             break;
         default:
@@ -107,8 +109,8 @@ void NavigationApp::draw() {
     for (int cell = 0; cell < model_.cellCount(); ++cell) {
         const int x = cell % model_.width();
         const int y = cell / model_.width();
-        tile.setPosition(static_cast<float>(x * cellSize_),
-                         static_cast<float>(y * cellSize_));
+        tile.setPosition({static_cast<float>(x * cellSize_),
+                          static_cast<float>(y * cellSize_)});
         if (cell == model_.start()) {
             tile.setFillColor(sf::Color(54, 190, 110));
         } else if (cell == model_.goal()) {
@@ -134,8 +136,8 @@ void NavigationApp::refreshTitle() {
 void NavigationApp::recreateWindow() {
     cellSize_ = cellSizeFor(model_);
     window_.create(
-        sf::VideoMode(static_cast<unsigned int>(model_.width() * cellSize_),
-                      static_cast<unsigned int>(model_.height() * cellSize_)),
+        sf::VideoMode({static_cast<unsigned int>(model_.width() * cellSize_),
+                       static_cast<unsigned int>(model_.height() * cellSize_)}),
         "Autonomous Robot Navigation");
     window_.setFramerateLimit(60);
 }
